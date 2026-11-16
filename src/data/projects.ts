@@ -90,144 +90,6 @@ export const skillGroups: SkillGroup[] = [
 
 export const projects: Project[] = [
   {
-    id: "mars-survival-guide",
-    title: "Interactive Mars map - NASA Space Apps Challenge",
-    shortDescription:
-      "A NASA Space Apps Challenge project: a 3D map of Mars with hazard layers built from NASA data, and a route planner that finds the safest and the quickest trip between two points, by rover and on foot.",
-    coverImage: "/marsRoverCover.webp",
-    skills: [
-      "Python",
-      "FastAPI",
-      "Spatial Analysis",
-      "Data Visualization",
-      "UI/UX",
-      "Docker",
-      "Google Cloud",
-      "Git"
-    ],
-    role: "4 person team - I built the astronaut route planner and the ground firmness layer, designed the interface and wrote its design guide, merged the team's branches, and deployed the app to Google Cloud Run.",
-
-    problemStatement: `![A planned trip in Gale crater. The safest route is cyan, the quickest is violet, and amber marks Caution ground](/screenshots/marsRouteContours.webp)
-
-A crew on Mars that needs to get from one place to another has to answer a question no single dataset answers: which way is safe? The slope of the ground is in an elevation model. Whether the ground will bear weight is in a thermal map. How cold it gets is in a temperature model, and the radiation dose is in another. Each one comes in its own format and resolution, and none of them is a route.
-
-For the NASA Space Apps Challenge, our team of four built one map that puts those layers on a 3D globe of Mars and uses them to plan a trip. You set a start and a destination up to 500 km apart, and the map draws two routes: the safest and the quickest. Each is driven as far as a rover can go and walked the rest. The whole thing was built in two days.`,
-
-    architecture: `**One server, no build step:** A single FastAPI server (\`server.py\`) serves the page and draws every map tile on request from the data on disk. The frontend is plain HTML, CSS and JavaScript on the ArcGIS Maps SDK, which provides the 3D globe. The base imagery (CTX, 5 m per pixel) and the 3D terrain are streamed from public services; everything else is ours.
-
-**One Python module per layer:** Each layer is a module with the same two functions: one reads the data for a longitude and latitude box as an array, and one draws a map tile. Because every layer reads onto the same grid, they can be stacked like spreadsheets, which is what the route planner depends on. I wrote the ground firmness layer; my teammates wrote the base map, contours, water ice, surface temperature and radiation.
-
-![Ground firmness, my layer: thermal inertia sorted into six classes, from loose dust in red to bedrock in blue](/screenshots/marsFirmness.webp)
-
-Ground firmness comes from thermal inertia, which is how slowly the ground changes temperature. Loose dust heats and cools fast, rock holds its heat. NASA landing site selection treats ground below a value of 100 as possibly unable to bear a load, so that became the red class.
-
-![grid-3: My teammates' layers: depth to water ice, surface temperature for a chosen season and hour, and modelled radiation dose in Gale crater](/screenshots/marsIce.webp,/screenshots/marsTemperature.webp,/screenshots/marsRadiation.webp)
-
-**The route planner (my work):** \`routing.py\` cuts the area around the two points into 200 m cells, the resolution of the elevation data. Each cell gets a hazard level (Clear, Caution, Danger or Extreme) from its slope, its firmness and its temperature at the departure hour, worked out separately for a person on foot and for the rover. A rover cannot drive a slope over 25 degrees, for example, but cold ground is not a hazard inside its cabin.
-
-The cells become a graph, and Dijkstra's algorithm (a standard way to find the cheapest path through a graph) finds the routes. The two routes differ only in what "cheapest" means:
-
-* **Safest:** each metre of Caution ground costs as much as 20 extra metres of flat travel, and each metre of Danger ground costs 400
-* **Quickest:** least time, with Caution ground free and Danger and Extreme ground off limits
-
-Walking speed follows Tobler's hiking function, which slows a walker on slopes. The rover uses more of its range on climbs and soft ground, and it can only be boarded or parked on level, firm ground.
-
-**"Unavoidable" is proven, not guessed:** Before searching, the planner finds the lowest hazard level at which the start and the destination are still connected. If they are not connected through Clear ground alone, then every possible route crosses Caution ground, and the map says so in words and draws that stretch thick with a white edge. This matters to a crew: "the route crosses a steep slope" and "no route avoids a steep slope" are different facts.`,
-
-    methodology: `We split the work by layer, one branch per person, and I merged the branches into main. After the first round of merges the layers had each grown their own copy of the same tile code, so I did a cleanup pass that moved the shared parts (the tiling scheme, tile size, PNG encoding and cache headers) into one module. That is what made "adding a layer" a three step recipe in the README.
-
-**Designing the interface:** The first version used the map SDK's default floating widgets, and the panels each of us had added did not match one another. I redesigned it as a holographic heads-up display: dark glass panels, thin cyan lines, and routes drawn as lines of light. All of it is defined as CSS variables in one stylesheet. Amber, red and magenta are reserved for the three hazard levels and are never used for decoration.
-
-![Contour lines over bare ground. With the imagery off, the map reads as a holographic terrain model](/screenshots/marsContours.webp)
-
-I then replaced the floating widgets with a fixed layout: a rail of modes on the left edge, one docked panel beside it, the map, and a status strip along the bottom. Nothing floats over the map except legends and the zoom controls.
-
-Four people and their AI coding assistants were editing the frontend at once, so I wrote the look down as \`DESIGN.md\`: the tokens, the layout regions, the components and where a new feature goes. The project's instructions for AI assistants point at that file. The immersive view, which a teammate added the next day, arrived already matching the rest.
-
-![The quick tour I added for first-time visitors, five steps over the map](/screenshots/marsTutorial.webp)
-
-**Putting it on the web:** I deployed the app to Google Cloud Run as one container. The elevation file was the hard part, covered below. The service scales to zero when nobody is using it, and I added a small function that disconnects billing if the month's cost reaches the budget, since Google Cloud budgets only send alerts.`,
-
-    challenges: [
-      {
-        title: "Planning numbers for a trip nobody has made",
-        description:
-          "There are no NASA limits for walking and driving on Mars to look up. I took each number from the closest real source and wrote the source next to it in the code: rover speed and range from NASA's Space Exploration Vehicle concept (10 km/h, 125 km), the steepest drivable slope from the Apollo Lunar Roving Vehicle (about 25 degrees), and the walking limit from NASA's EVA Walkback Test (10 km). The interface states that these are planning numbers chosen by the team, not NASA limits.",
-      },
-      {
-        title: "A hybrid trip is harder than two separate searches",
-        description:
-          "The crew walks to the rover, drives, parks, and walks on to the destination. Either walk can be zero, and the rover can only stop on level, firm ground that is easy to drive into. If the first route found needs more energy than the rover's range, the search runs again with the drive kept to the ground the rover can reach, so it parks before the range runs out and the crew walks on from there. When nothing fits the limits, the map shows the closest route, marked not viable, with the reasons.",
-      },
-      {
-        title: "Reading an 11 GB elevation file over a network",
-        description:
-          "On Cloud Run the elevation file lives in a storage bucket, not on a local disk. Read from the original file, one contour tile took 129 network requests and 28 seconds. A teammate had written a script that makes a tiled, compressed copy of the file (3.8 GB, same heights). Read from that copy, the same tile took 4 requests and 0.1 seconds. I measured both before choosing the deployment settings, and those measurements are in the deploy notes.",
-      },
-      {
-        title: "Keeping memory bounded for any trip length",
-        description:
-          "A 500 km trip at 200 m cells would be millions of cells. The search grid is capped at 250,000 cells, and longer trips use larger cells, so planning a route peaks at about 1.1 GB whatever its length. The server plans one route at a time, so two requests arriving together queue up instead of doubling that. The cost is that long trips see the terrain more coarsely, which the panel says.",
-      },
-    ],
-
-    techStack: [
-      { name: "Python", category: "Language" },
-      { name: "FastAPI / Uvicorn", category: "Backend", note: "Serves the page and draws every tile on request" },
-      { name: "NumPy / SciPy", category: "Numerical Computing", note: "Hazard grids, sparse graph and Dijkstra search" },
-      { name: "rasterio (GDAL)", category: "Geospatial", note: "Reads the elevation and thermal inertia rasters, locally or from a bucket" },
-      { name: "Pillow", category: "Tile Rendering" },
-      { name: "ArcGIS Maps SDK for JavaScript", category: "3D Map", version: "4.26" },
-      { name: "HTML / CSS / JavaScript", category: "Frontend", note: "No framework and no build step" },
-      { name: "Docker", category: "Infrastructure" },
-      { name: "Google Cloud Run", category: "Hosting", note: "One container, scales to zero" },
-      { name: "Google Cloud Storage", category: "Data", note: "Holds the 3.8 GB tiled elevation file" },
-      { name: "HRSC + MOLA elevation model", category: "Data Source", note: "NASA/USGS, 200 m per pixel" },
-      { name: "MGS TES thermal inertia", category: "Data Source", note: "Putzig & Mellon 2007, 3 km per pixel" },
-    ],
-
-    keyResults: [
-      {
-        label: "Longest trip planned",
-        value: "500 km",
-        note: "On the deployed service a 470 km route answered in about 4 seconds",
-      },
-      {
-        label: "Search cell size",
-        value: "200 m",
-        note: "The resolution of the elevation data; longer trips use larger cells",
-      },
-      {
-        label: "Hazard layers combined",
-        value: "4",
-        note: "Slope, ground firmness and temperature set the hazard level; radiation dose is reported along the route",
-      },
-      {
-        label: "Contour tile from the bucket",
-        value: "28 s to 0.1 s",
-        note: "After switching to the tiled copy of the elevation file",
-      },
-      {
-        label: "Build time",
-        value: "2 days",
-        note: "Four people, for the NASA Space Apps Challenge",
-      },
-    ],
-
-    impactsAndKeyTakeaways: `![The immersive view a teammate built: the camera 5 m above the floor of Gale crater](/screenshots/marsImmersive.webp)
-
-The part I would point to first is not the search itself, which is a standard algorithm. It is that the planner says what it knows. It separates a hazard a route happens to cross from one that no route can avoid, it marks a route "not viable" and lists the reasons, and it labels its own numbers as the team's planning numbers. For a tool about safety, an honest "no" is worth more than a confident line on a map.
-
-The limits are real and the app states them. Slopes are averages over 200 m, so a short cliff or a boulder field is invisible to it. Firmness and temperature come from 3 km data. The route is one way only, and the deployed service was tested by one person at a time.
-
-The lesson I took from the team side was about writing things down early. A design guide written on day one of a two day build sounds like overhead. In practice it was the reason four people's panels looked like one application, and it took less time than restyling each panel after the fact would have.`,
-
-    media: [],
-
-    githubUrl: "https://github.com/madhusiddharths/nasa_space_apps",
-    liveUrl: "https://mars-map-830850411483.us-central1.run.app",
-  },
-  {
     id: "signpose-vr",
     title: "SignPoseVR - Learn ASL in VR",
     shortDescription:
@@ -418,6 +280,144 @@ I ran a small round of informal testing four to five people trying the headset c
     ],
 
     githubUrl: "https://github.com/Somanyloopholes/College-LLM-based-chatbots",
+  },
+  {
+    id: "mars-survival-guide",
+    title: "Interactive Mars map - NASA Space Apps Challenge",
+    shortDescription:
+      "A NASA Space Apps Challenge project: a 3D map of Mars with hazard layers built from NASA data, and a route planner that finds the safest and the quickest trip between two points, by rover and on foot.",
+    coverImage: "/marsRoverCover.webp",
+    skills: [
+      "Python",
+      "FastAPI",
+      "Spatial Analysis",
+      "Data Visualization",
+      "UI/UX",
+      "Docker",
+      "Google Cloud",
+      "Git"
+    ],
+    role: "4 person team - I built the astronaut route planner and the ground firmness layer, designed the interface and wrote its design guide, merged the team's branches, and deployed the app to Google Cloud Run.",
+
+    problemStatement: `![A planned trip in Gale crater. The safest route is cyan, the quickest is violet, and amber marks Caution ground](/screenshots/marsRouteContours.webp)
+
+A crew on Mars that needs to get from one place to another has to answer a question no single dataset answers: which way is safe? The slope of the ground is in an elevation model. Whether the ground will bear weight is in a thermal map. How cold it gets is in a temperature model, and the radiation dose is in another. Each one comes in its own format and resolution, and none of them is a route.
+
+For the NASA Space Apps Challenge, our team of four built one map that puts those layers on a 3D globe of Mars and uses them to plan a trip. You set a start and a destination up to 500 km apart, and the map draws two routes: the safest and the quickest. Each is driven as far as a rover can go and walked the rest. The whole thing was built in two days.`,
+
+    architecture: `**One server, no build step:** A single FastAPI server (\`server.py\`) serves the page and draws every map tile on request from the data on disk. The frontend is plain HTML, CSS and JavaScript on the ArcGIS Maps SDK, which provides the 3D globe. The base imagery (CTX, 5 m per pixel) and the 3D terrain are streamed from public services; everything else is ours.
+
+**One Python module per layer:** Each layer is a module with the same two functions: one reads the data for a longitude and latitude box as an array, and one draws a map tile. Because every layer reads onto the same grid, they can be stacked like spreadsheets, which is what the route planner depends on. I wrote the ground firmness layer; my teammates wrote the base map, contours, water ice, surface temperature and radiation.
+
+![Ground firmness, my layer: thermal inertia sorted into six classes, from loose dust in red to bedrock in blue](/screenshots/marsFirmness.webp)
+
+Ground firmness comes from thermal inertia, which is how slowly the ground changes temperature. Loose dust heats and cools fast, rock holds its heat. NASA landing site selection treats ground below a value of 100 as possibly unable to bear a load, so that became the red class.
+
+![grid-3: My teammates' layers: depth to water ice, surface temperature for a chosen season and hour, and modelled radiation dose in Gale crater](/screenshots/marsIce.webp,/screenshots/marsTemperature.webp,/screenshots/marsRadiation.webp)
+
+**The route planner (my work):** \`routing.py\` cuts the area around the two points into 200 m cells, the resolution of the elevation data. Each cell gets a hazard level (Clear, Caution, Danger or Extreme) from its slope, its firmness and its temperature at the departure hour, worked out separately for a person on foot and for the rover. A rover cannot drive a slope over 25 degrees, for example, but cold ground is not a hazard inside its cabin.
+
+The cells become a graph, and Dijkstra's algorithm (a standard way to find the cheapest path through a graph) finds the routes. The two routes differ only in what "cheapest" means:
+
+* **Safest:** each metre of Caution ground costs as much as 20 extra metres of flat travel, and each metre of Danger ground costs 400
+* **Quickest:** least time, with Caution ground free and Danger and Extreme ground off limits
+
+Walking speed follows Tobler's hiking function, which slows a walker on slopes. The rover uses more of its range on climbs and soft ground, and it can only be boarded or parked on level, firm ground.
+
+**"Unavoidable" is proven, not guessed:** Before searching, the planner finds the lowest hazard level at which the start and the destination are still connected. If they are not connected through Clear ground alone, then every possible route crosses Caution ground, and the map says so in words and draws that stretch thick with a white edge. This matters to a crew: "the route crosses a steep slope" and "no route avoids a steep slope" are different facts.`,
+
+    methodology: `We split the work by layer, one branch per person, and I merged the branches into main. After the first round of merges the layers had each grown their own copy of the same tile code, so I did a cleanup pass that moved the shared parts (the tiling scheme, tile size, PNG encoding and cache headers) into one module. That is what made "adding a layer" a three step recipe in the README.
+
+**Designing the interface:** The first version used the map SDK's default floating widgets, and the panels each of us had added did not match one another. I redesigned it as a holographic heads-up display: dark glass panels, thin cyan lines, and routes drawn as lines of light. All of it is defined as CSS variables in one stylesheet. Amber, red and magenta are reserved for the three hazard levels and are never used for decoration.
+
+![Contour lines over bare ground. With the imagery off, the map reads as a holographic terrain model](/screenshots/marsContours.webp)
+
+I then replaced the floating widgets with a fixed layout: a rail of modes on the left edge, one docked panel beside it, the map, and a status strip along the bottom. Nothing floats over the map except legends and the zoom controls.
+
+Four people and their AI coding assistants were editing the frontend at once, so I wrote the look down as \`DESIGN.md\`: the tokens, the layout regions, the components and where a new feature goes. The project's instructions for AI assistants point at that file. The immersive view, which a teammate added the next day, arrived already matching the rest.
+
+![The quick tour I added for first-time visitors, five steps over the map](/screenshots/marsTutorial.webp)
+
+**Putting it on the web:** I deployed the app to Google Cloud Run as one container. The elevation file was the hard part, covered below. The service scales to zero when nobody is using it, and I added a small function that disconnects billing if the month's cost reaches the budget, since Google Cloud budgets only send alerts.`,
+
+    challenges: [
+      {
+        title: "Planning numbers for a trip nobody has made",
+        description:
+          "There are no NASA limits for walking and driving on Mars to look up. I took each number from the closest real source and wrote the source next to it in the code: rover speed and range from NASA's Space Exploration Vehicle concept (10 km/h, 125 km), the steepest drivable slope from the Apollo Lunar Roving Vehicle (about 25 degrees), and the walking limit from NASA's EVA Walkback Test (10 km). The interface states that these are planning numbers chosen by the team, not NASA limits.",
+      },
+      {
+        title: "A hybrid trip is harder than two separate searches",
+        description:
+          "The crew walks to the rover, drives, parks, and walks on to the destination. Either walk can be zero, and the rover can only stop on level, firm ground that is easy to drive into. If the first route found needs more energy than the rover's range, the search runs again with the drive kept to the ground the rover can reach, so it parks before the range runs out and the crew walks on from there. When nothing fits the limits, the map shows the closest route, marked not viable, with the reasons.",
+      },
+      {
+        title: "Reading an 11 GB elevation file over a network",
+        description:
+          "On Cloud Run the elevation file lives in a storage bucket, not on a local disk. Read from the original file, one contour tile took 129 network requests and 28 seconds. A teammate had written a script that makes a tiled, compressed copy of the file (3.8 GB, same heights). Read from that copy, the same tile took 4 requests and 0.1 seconds. I measured both before choosing the deployment settings, and those measurements are in the deploy notes.",
+      },
+      {
+        title: "Keeping memory bounded for any trip length",
+        description:
+          "A 500 km trip at 200 m cells would be millions of cells. The search grid is capped at 250,000 cells, and longer trips use larger cells, so planning a route peaks at about 1.1 GB whatever its length. The server plans one route at a time, so two requests arriving together queue up instead of doubling that. The cost is that long trips see the terrain more coarsely, which the panel says.",
+      },
+    ],
+
+    techStack: [
+      { name: "Python", category: "Language" },
+      { name: "FastAPI / Uvicorn", category: "Backend", note: "Serves the page and draws every tile on request" },
+      { name: "NumPy / SciPy", category: "Numerical Computing", note: "Hazard grids, sparse graph and Dijkstra search" },
+      { name: "rasterio (GDAL)", category: "Geospatial", note: "Reads the elevation and thermal inertia rasters, locally or from a bucket" },
+      { name: "Pillow", category: "Tile Rendering" },
+      { name: "ArcGIS Maps SDK for JavaScript", category: "3D Map", version: "4.26" },
+      { name: "HTML / CSS / JavaScript", category: "Frontend", note: "No framework and no build step" },
+      { name: "Docker", category: "Infrastructure" },
+      { name: "Google Cloud Run", category: "Hosting", note: "One container, scales to zero" },
+      { name: "Google Cloud Storage", category: "Data", note: "Holds the 3.8 GB tiled elevation file" },
+      { name: "HRSC + MOLA elevation model", category: "Data Source", note: "NASA/USGS, 200 m per pixel" },
+      { name: "MGS TES thermal inertia", category: "Data Source", note: "Putzig & Mellon 2007, 3 km per pixel" },
+    ],
+
+    keyResults: [
+      {
+        label: "Longest trip planned",
+        value: "500 km",
+        note: "On the deployed service a 470 km route answered in about 4 seconds",
+      },
+      {
+        label: "Search cell size",
+        value: "200 m",
+        note: "The resolution of the elevation data; longer trips use larger cells",
+      },
+      {
+        label: "Hazard layers combined",
+        value: "4",
+        note: "Slope, ground firmness and temperature set the hazard level; radiation dose is reported along the route",
+      },
+      {
+        label: "Contour tile from the bucket",
+        value: "28 s to 0.1 s",
+        note: "After switching to the tiled copy of the elevation file",
+      },
+      {
+        label: "Build time",
+        value: "2 days",
+        note: "Four people, for the NASA Space Apps Challenge",
+      },
+    ],
+
+    impactsAndKeyTakeaways: `![The immersive view a teammate built: the camera 5 m above the floor of Gale crater](/screenshots/marsImmersive.webp)
+
+The part I would point to first is not the search itself, which is a standard algorithm. It is that the planner says what it knows. It separates a hazard a route happens to cross from one that no route can avoid, it marks a route "not viable" and lists the reasons, and it labels its own numbers as the team's planning numbers. For a tool about safety, an honest "no" is worth more than a confident line on a map.
+
+The limits are real and the app states them. Slopes are averages over 200 m, so a short cliff or a boulder field is invisible to it. Firmness and temperature come from 3 km data. The route is one way only, and the deployed service was tested by one person at a time.
+
+The lesson I took from the team side was about writing things down early. A design guide written on day one of a two day build sounds like overhead. In practice it was the reason four people's panels looked like one application, and it took less time than restyling each panel after the fact would have.`,
+
+    media: [],
+
+    githubUrl: "https://github.com/madhusiddharths/nasa_space_apps",
+    liveUrl: "https://mars-map-830850411483.us-central1.run.app",
   },
   {
     id: "confidential-ml-federated-learning",
