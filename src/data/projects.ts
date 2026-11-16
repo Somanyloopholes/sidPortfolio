@@ -90,221 +90,11 @@ export const skillGroups: SkillGroup[] = [
 
 export const projects: Project[] = [
   {
-    id: "sidportfolio-engineering",
-    title: "Portfolio - Engineering the interface",
-    shortDescription:
-      "A React, TypeScript SPA with physics-based motion, a scroll-driven timeline, and a markdown-powered case-study system.",
-    coverImage: "/portfolioEngineeringCover.webp",
-    skills: [
-      "React",
-      "TypeScript",
-      "Tailwind",
-      "Vite",
-      "Git"
-    ],
-    role: "Solo developer: architecture, component design, animation systems, and build tooling.",
-
-    problemStatement: `
-![Screenshot of the portfolio home page](/screenshots/portfolioEngineer1.webp)
-
-Most portfolio sites either ship a handful of static pages or bolt animation on top as an afterthought, and that usually shows up as jank on scroll, inconsistent transition timing, or a data model that can't hold a real case study without breaking. I wanted one codebase that could support a growing set of detailed, markdown-rendered case studies, page-to-page navigation that reads as intentional rather than decorative, and a component layer strict enough in TypeScript that adding new sections wouldn't quietly introduce bugs.`,
-
-    architecture: `**Shell:** \`main.tsx\` is the entry point. It sets up the router (four nested routes, so \`/projects\`, \`/experience\`, and \`/contact\` are all real URLs rather than one page faking navigation) and wraps the whole app in \`ReactLenis\`, a library that smooths out scroll so it eases instead of jumping in raw pixel steps. \`App.tsx\` owns everything visible around the actual page content: the background pattern, the nav bar, the dock at the bottom, and the animated area where pages swap in and out. It's the one place in the codebase that knows what order the pages come in, which matters for the next part.
-
-**Routing and transitions:** Every time you navigate, the app needs to decide whether the new page should slide in from the left or the right, and that decision has to feel consistent no matter which two pages you're moving between. \`App.tsx\` keeps a \`routeOrder\` array (just the pages in their intended left-to-right order) and a ref that remembers the last page you were on. On every navigation it compares the new page's position in that array against the old one, and that comparison becomes a direction: left or right. That direction gets handed off to \`AnimatePresence\`, a Framer Motion component whose job is to let a page finish animating out before the next one mounts, so you never get a jarring cut. I'm using it in \`popLayout\` mode specifically, which means the outgoing and incoming pages don't fight each other for layout space while both are briefly on screen. I wrote this direction logic by hand instead of reaching for a page-transition library, since the actual computation is small and having full control over it made the timing easier to get right.
-
-![grid-3: Projects to Experience, before the click, mid-transition and settled](/screenshots/engTransition1.webp,/screenshots/engTransition2.webp,/screenshots/engTransition3.webp)
-
-**Content layer:** All the project and case-study data lives in one typed file, \`data/projects.ts\`, not a CMS or an API. The site is fully static by design, so the projects page just filters that array in the browser against whichever skill tags are active, and the case-study modal renders each project's text fields through \`react-markdown\`, a library that turns markdown syntax into actual styled HTML, with a custom set of components so paragraphs, links, images, and lists all match the site's type system instead of looking like default browser markdown.
-
-![The projects page filtered to one skill, matched in the browser against each project's skills array](/screenshots/engProjectsFilter.webp)
-
-![A case study open in the modal, every section rendered from markdown through the custom components](/screenshots/engModal.webp)
-
-**Motion primitives:** The contact card and the timeline both skip Framer Motion's built-in animation presets and build directly on its lower-level hooks instead: \`useMotionValue\` (a value that can update every frame without triggering a React re-render), \`useSpring\` (which smooths a value's changes so it eases like a physical spring instead of snapping), and \`useTransform\` (which maps one animated value onto another, like turning mouse position into a rotation angle). That's the difference between the card tilt and the timeline's scroll tracking feeling like they're actually responding to you in real time, versus just playing a canned animation.
-
-![grid-3: The contact card following the pointer, tilted left, at rest and tilted right](/screenshots/engTiltLeft.webp,/screenshots/engTiltCenter.webp,/screenshots/engTiltRight.webp)
-
-![The experience timeline mid-scroll, its line tracking how far down the page you are](/screenshots/engTimeline.webp)`,
-
-    methodology: `I built the routing and transition shell before any real page content existed, since getting slide direction and mount and unmount timing right is the kind of thing that's painful to fix later once pages have their own internal state to worry about. Everything after that got built and reviewed one section at a time: dock, contact card, timeline, project grid, rather than standing up whole pages at once. That made it a lot easier to catch layout regressions while they were still small.
-
-For styling, I picked Tailwind CSS v4 specifically because it has native support for CSS custom properties, since the site's colors and spacing needed to live as real design tokens rather than one-off values scattered across components. For animation, Framer Motion's hook-based API won out over plain CSS transitions because a few interactions, the card tilt and the timeline's scroll-linked line especially, need continuous values that update every frame rather than jumping between a few fixed states.
-
-TypeScript is configured in strict mode, with \`noUnusedLocals\`, \`noUnusedParameters\`, and \`noFallthroughCasesInSwitch\` all turned on. I kept that on through the whole build instead of loosening it to move faster. The case-study data model in particular has enough optional fields that loose typing would have let rendering bugs slip through unnoticed.`,
-
-    challenges: [
-      {
-        title: "Directional transitions without a transition library",
-        description:
-          "Rather than pull in a page-transition package, I wrote the `routeOrder` comparison by hand in `App.tsx` so I could control exactly how direction gets computed and keep the dependency count down. The tradeoff is that adding a new top-level page means remembering to register it in that order array too. It's a real constraint, but a documented one rather than a hidden trap.",
-      },
-      {
-        title: "Height tracking for the scroll-driven timeline",
-        description:
-          "The timeline component started from an open-source layout primitive, but its default height calculation didn't hold up against this site's content, since entries here can vary a lot in length. I rewrote the height logic using `ResizeObserver` (a browser API that watches an element and fires whenever its size changes) against the first and last icon on the timeline, plus a custom helper that walks up the chain of offset parents by hand. The default approach for measuring an element's position breaks once a parent has a CSS transform applied to it, which is exactly the situation the page transitions create, so I had to work around that directly.",
-      },
-      {
-        title: "3D tilt without a 3D library",
-        description:
-          "The business card's tilt and glare are done entirely with CSS transforms driven by Framer Motion's motion values, no three.js or WebGL involved. That kept the bundle small, but it meant hand-tuning the spring settings and the depth layering myself to get the parallax to actually read as physical instead of just tilted.",
-      },
-      {
-        title: "A flexible but type-safe case-study data model",
-        description:
-          "Case studies vary a lot in how much detail they have. Some fields are fully written out, others are still placeholders. Modeling that with a mix of required and optional TypeScript fields, while keeping the modal's rendering logic simple, took a few passes before the interface struck the right balance between staying flexible and actually catching missing-data bugs at compile time instead of at runtime.",
-      },
-    ],
-
-    techStack: [
-      { name: "React", category: "Framework", version: "19.2.0" },
-      {
-        name: "TypeScript",
-        category: "Language",
-        version: "~5.9.3",
-        note: "strict mode, noUnusedLocals/Params, noFallthroughCasesInSwitch",
-      },
-      { name: "Vite", category: "Build Tool", version: "7.3.1" },
-      { name: "Tailwind CSS", category: "Styling", version: "4.2.1" },
-      { name: "Motion (Framer Motion)", category: "Animation", version: "12.42.2" },
-      { name: "React Router DOM", category: "Routing", version: "7.14.1" },
-      {
-        name: "Lenis",
-        category: "Scroll",
-        version: "1.3.25",
-        note: "Lenis smooth scroll",
-      },
-      { name: "react-markdown", category: "Content Rendering", version: "10.1.0" },
-      { name: "shadcn/ui", category: "Component Primitives", version: "4.13.0" },
-      { name: "Vercel", category: "Hosting" },
-    ],
-
-
-
-    impactsAndKeyTakeaways: `Building the transition and data layers first, before any content existed, paid off. Every new page and case study since has slotted into a structure that was already there instead of needing its own one-off logic. The biggest lesson was around motion specifically: reaching for Framer Motion's raw hooks instead of its animation presets took more upfront tuning, but it gave a lot more control over how the tilt, the scroll tracking, and the dock magnification actually feel, and that matters more on a portfolio than almost anywhere else. I'd make the same tradeoff again: hand-write the pieces that need to feel exact, and only reach for a library when the problem is genuinely generic.
-
-![grid-3: The same components at a 393px phone width, projects, experience and contact](/screenshots/engMobileProjects.webp,/screenshots/engMobileExperience.webp,/screenshots/engMobileContact.webp)`,
-
-    media: [
-      // TODO: screenshots/gifs dock magnification, contact card tilt, timeline scroll, case-study modal
-    ],
-
-    githubUrl: "https://github.com/Somanyloopholes/sidPortfolio",
-    // liveUrl: "" // not yet deployed
-  },
-  {
-    id: "sidportfolio-design",
-    title: "Portfolio - Designing the system",
-    shortDescription:
-      "A single-accent, five-token color system and a role-based type scale, built in Figma and disciplined enough to hold up across a website, a LinkedIn banner, a GitHub README, and my own hardware.",
-    coverImage: "/portfolioDesignCover.webp",
-    skills: [
-      "Figma",
-      "UI/UX",
-      "Figma MCP"
-    ],
-    role: "Solo designer: visual identity, token architecture, and the Figma-to-code handoff structure.",
-
-    problemStatement: `![Designing the projects page in Figma with tokens](/PortfolioDesign1.webp)
-
-Most portfolio sites default to the same palette: near-black background, a blue accent, done. I wanted something that read as a deliberate identity instead of a default, without tipping into the kind of maximalism that stops being legible. The harder version of the problem was that the system couldn't just work on one page. It needed to survive being pulled onto a LinkedIn banner, rendered inside a GitHub README in both light and dark themes, and even reproduced on actual hardware (my Windows accent color and my keyboard RGB are both set to match it now). A system that only works on one background isn't really a system.`,
-
-    architecture: `![Overview of all the tokens used](/portfolioDesign2.webp)
-
-**Color:** Five Figma variables, which are named color values you define once and reuse everywhere instead of retyping a hex code on every element. They're kebab-cased (hyphenated, like \`primary-bg\`) so multi-word names stay readable: \`primary-bg\` (#131314), \`secondary-text\` (#F4F4F5), \`tertiary-text\` (#A1A1AA), \`hero-accent\` (#A6D800), and \`surface-dock\`, a 15% tint of the background used specifically for the dock's glass-like surface. Four neutrals and exactly one accent color. That restraint is the actual design decision, not a limitation.
-
-**Type:** A role-based scale instead of a size-based one, meaning each style is named for what it does (\`display-hero\`, \`section-heading\`, \`sub-heading\`, \`title-small\`, \`body-prose\`, \`body-emphasis\`, \`micro-tag\`, \`statement-mono\`) rather than its pixel value. There's a parallel mobile scale too, and it recalculates line height and size per style rather than just shrinking everything down by the same percentage.
-
-**Layout:** Every frame in the Figma file uses auto layout, Figma's system for defining spacing and sizing as real structure rather than elements placed by eye. That structure is what actually survives the handoff into code. A design file that only shows a finished result forces a developer to guess at the spacing, one built with auto layout documents the intent directly.
-
-**Handoff:** The path from design to code runs Figma to Figma MCP to Antigravity. Figma MCP is a bridge that lets an outside tool read a Figma file's variables, styles, and layout structure directly, instead of a developer manually describing the design in a prompt. Antigravity is the tool on the other end that turns that structure into actual code. The free tier of Figma MCP only allows 6 tool calls a month, which rules it out as something you'd query continuously while designing. So I built the workflow around that limit instead of fighting it: pull the full variable and style set once, save it directly into the site's CSS as reusable style variables, and treat that file as the source of truth from then on. I only go back to Figma MCP when the token set itself actually changes.`,
-
-    methodology: `![Multiple iterations of the contact page](/screenshots/portfolioDesign3.webp)
-
-It took me a lot of experimentation and prototyping to settle on the final design. I decided on the color scheme first before I built a single token. The 3-tone, one-accent structure came after that decision, not before it. That ordering mattered, since it meant the system was built to express a choice I'd already made, rather than being assembled first and coloured in afterwards.
-
-[randoma11y](https://randoma11y.com) was the single biggest influence on this system, and I mean that specifically, not as a passing reference. It's a tool that generates random accessible color pairings and shows their contrast ratios as you go. However, what inspired me more than the colour schemes it generated was the website's design itself. There was something so eye-catching and bold about the 90-degree bold wireframe style design that permeated throughout the whole website. That was the single biggest inspiration behind the 3-tone, one-accent structure here. The rebooted Marathon was a smaller, more specific influence on top of that. I looked at Bungie's key art and UI for it and learnt one thing from it directly: letting the one accent color be loud, vibrant, and unapologetic about being the focal point, the same way Marathon's palette refuses to sit quietly in a frame.
-
-Typography followed the same logic. Geist Mono carries the bold display moments, the same instinct behind Palantir using a heavy, technical-feeling font for its hero type. Inter handles body copy, where actual readability matters more than character. JetBrains Mono is reserved for anything meant to read as code or a system statement.
-
-Getting here took a lot more prototyping than the final system suggests. I went through several passes on the contact card alone, which are documented in the corresponding Figma doc. At one point I had an entire alternate direction built out: glassmorphism, translucent panels, blur, the whole aesthetic, and got far enough into it to actually sit with it for a while. It looked fine in isolation, but it read as generic, the same visual language most portfolio sites default to. I scrapped that direction completely and rebuilt from the ground up around the current graphic, typography-led system, rather than trying to patch or salvage what I already had.
-
-**Taking it past the browser, with Claude.** Once the site, the LinkedIn banner and the GitHub README shared one set of tokens, the real test was the screens I look at every day: my monitor, my laptop, my lock screen and my phone. I used Claude, through Claude Code, as the production side of this. It built a small rendering pipeline that draws every asset from the same CSS tokens the website uses and exports each one at its screen's exact pixel size, so the 1px lines stay sharp. I stayed on the art direction side: deciding what each screen is for, and rejecting anything that drifted from the system.
-
-![The LinkedIn banner, built from the same tokens and type as the site](/screenshots/systemLinkedIn.webp)
-
-![The GitHub profile README, where every styled section is rendered from the site's tokens](/screenshots/systemReadme.webp)
-
-That split is what made it work. My main monitor holds my desktop icons, so it gets the quietest piece: a world map drawn in the site's plus pattern, with only Chicago and Mumbai in lime. The laptop screen has no icons, so it gets the dense one, a HUD style dashboard built from things I actually care about, from a simulated lap of Spa to a drop waveform at 128 BPM.
-
-![The main monitor: the plus pattern as a world map, Chicago and Mumbai in lime](/screenshots/systemMainMonitor.webp)
-
-![The laptop dashboard, rendered at 1920 by 1080 from the site's tokens](/screenshots/systemDashboard.webp)
-
-![grid-3: Screen saver plates for Spa, a 128 BPM drop and a game style waypoint](/screenshots/systemPlateCircuit.webp,/screenshots/systemPlateDrop.webp,/screenshots/systemPlateWaypoint.webp)
-
-The lock screen pulls the best of those into a single plate that stays clear of the clock and the widgets, and the phone gets a condensed version of it, a quiet home screen and a text-free variant of both.
-
-![The lock screen plate, laid out around where Windows draws the clock](/screenshots/systemLockScreen.webp)
-
-![grid-3: Pixel 9 lock screen, the same plate with no text, and the home screen](/screenshots/systemPhoneLock.webp,/screenshots/systemPhoneLockClean.webp,/screenshots/systemPhoneHome.webp)
-
-Most of the work was saying no. Early plates that were technically interesting but not about me, a Bloch sphere, a Paillier encryption diagram, a motto card, got cut, and so did every name and caption. What survived follows the same rule as the website: four neutrals, one loud accent, and nothing that doesn't earn its place. Having Claude do the rendering made that kind of iteration cheap, and it made the design system the thing being tested, since every asset had to be rebuilt from the tokens rather than drawn by hand.`,
-
-    challenges: [
-      {
-        title: "Reconciling loud and quiet influences",
-        description:
-          "Marathon's art direction and an accessibility-first color tool pull in opposite directions. One wants maximum visual energy, the other wants restraint and legibility above everything else. I resolved it by scoping where each one gets to win. The accent color is allowed to be loud because it's the only color in the system, while everything else, the four neutrals, the type scale, the grid, stays disciplined enough that the one loud decision actually reads as a decision instead of noise.",
-      },
-      {
-        title: "Killing the glassmorphism direction",
-        description:
-          "I had a working glassmorphism pass before this system existed. It looked fine, and it also looked like every other portfolio site right now. Recognizing that and starting over from a different point mattered more to how the site turned out than any individual visual refinement inside either direction would have.",
-      },
-      {
-        title: "Working around the Figma MCP free-tier cap",
-        description:
-          "A 6-tool-call-per-month cap makes it impossible to treat Figma MCP as something you query on demand while designing. I restructured the workflow around that limit instead of working against it: one deliberate full export, saved into the site's CSS, treated as canonical until the token set itself actually changes.",
-      },
-    ],
-
-    techStack: [
-      { name: "Figma", category: "Design Tool" },
-      {
-        name: "Figma Variables",
-        category: "Design Tokens",
-        note: "flat, kebab-case naming primary-bg, secondary-text, tertiary-text, hero-accent, surface-dock",
-      },
-      {
-        name: "Figma MCP",
-        category: "Design-to-Code Handoff",
-        note: "free tier capped at 6 tool calls/month",
-      },
-      { name: "Antigravity", category: "Agentic Build Tool" },
-      { name: "Auto Layout", category: "Layout System" },
-      { name: "Geist Mono / Inter / JetBrains Mono", category: "Typography" },
-      {
-        name: "Claude Code",
-        category: "Asset Pipeline",
-        note: "rendered the banner, README, wallpapers, lock screens and phone screens from the site's tokens",
-      },
-    ],
-
-    impactsAndKeyTakeaways: `Designing color and type around a single decision, one quiet system with exactly one place it's allowed to be loud, ended up being more durable than picking either the fully quiet or fully loud version outright. The tension between randoma11y's restraint and Marathon's intensity is the actual throughline of the identity, not something one direction won out over. On the handoff side, the clearest lesson was that Antigravity could only rebuild what the Figma file actually made legible: named variables, auto-layout structure, and a small token set did more for the pipeline than any amount of prompting would have. The system has also made its way beyond the site itself, onto a LinkedIn banner, a GitHub README, my desktop, lock screen and phone wallpapers, even my Windows accent color and keyboard RGB, which has been a good, if informal, gut check that the palette holds up outside a browser.`,
-
-    media: [
-      // TODO: Figma variables panel, typography scale panel, project-page mockup, before/after glassmorphism comparison
-    ],
-
-    figmaUrl: "https://www.figma.com/design/6SdfRR2rv8q3cSsxJH8GHT/PortfolioWebsiteDesignDoc?node-id=1-3&t=dCFCO7OKrv6OcYA8-1",
-  },
-  {
     id: "mars-survival-guide",
-    title: "Interplanetary Survival Guide - Routing astronauts on Mars",
+    title: "Interactive Mars map - NASA Space Apps Challenge",
     shortDescription:
       "A NASA Space Apps Challenge project: a 3D map of Mars with hazard layers built from NASA data, and a route planner that finds the safest and the quickest trip between two points, by rover and on foot.",
-    coverImage: "/marsRouteCover.webp",
+    coverImage: "/marsRoverCover.webp",
     skills: [
       "Python",
       "FastAPI",
@@ -532,118 +322,6 @@ I ran a small round of informal testing four to five people trying the headset c
     liveUrl: "https://www.meta.com/experiences/24069781642651333/"
   },
   {
-    id: "spatial-inequality-cook-county",
-    title: "Neighborhood Evolution in Cook County",
-    shortDescription:
-      "A decade-long spatial network analysis tracking how Cook County neighborhoods shift between seven distinct typologies built with KNN similarity graphs and Louvain community detection instead of fixed administrative boundaries.",
-    coverImage: "/CookCountyCover.webp",
-    skills: [
-      "R",
-      "Spatial Analysis",
-      "Network Science",
-      "Louvain Clustering",
-      "Data Visualization",
-      "Git"
-    ],
-    role: "2 man team - Built end-to-end with co-contributor, working together across the full pipeline from data ingestion through the network analysis and final visualization, rather than split by fixed component ownership.",
-
-    problemStatement: `![grid-3: result of the clustering of all the communities and municipalities for the years 2013, 2018 and 2023](/screenshots/cookCounty1.1.webp,/screenshots/cookCounty1.2.webp,/screenshots/cookCounty1.3.webp)\n\nNeighborhood-level inequality in the Chicago metro area is usually studied through fixed administrative boundaries like Community Areas, and those boundaries can mask change that happens gradually and doesn't respect a line on a map. We built similarity-based network graphs of Census block groups instead, using multivariate sociodemographic features to connect each block group to the ones most like it, then applied Louvain community detection to surface neighborhood typologies that emerge from the data itself rather than from administrative lines. Tracking how individual block groups move between those typologies across three time periods exposes gentrification, decline, and stabilization patterns that boundary-based analysis tends to miss.`,
-
-    architecture: `**Data acquisition:** The pipeline pulls ACS 5-year estimates for Cook County block groups (Illinois FIPS 17, Cook County FIPS 031) across three snapshot years, 2013, 2018, and 2023, plus tract-level poverty estimates pulled separately since poverty isn't available at the block-group level in the ACS.
-
-**Shared geometry base:** Rather than pulling separate boundaries per year, I fetch a single set of 2020 TIGER/Line block-group boundaries, reproject to a meters-based Illinois state-plane coordinate system (EPSG:26971) for accurate distance math, and reuse that same geometry across all three analysis years. That keeps year-over-year comparisons anchored to a fixed spatial unit, at the cost of not reflecting how block-group boundaries themselves shifted over the decade.
-
-**External enrichment:** Crime incidents are spatially joined to block groups with a point-in-polygon test, and CTA rail accessibility is computed as centroid-to-station distance, with counts of stations within 400m and 800m of each block group's centroid. Centroid distance is a simplification: it's far cheaper to compute than network-distance routing, but it can understate or overstate access for large or irregularly shaped block groups.
-
-**Feature preparation and clustering:** Eight variables, Hispanic population share, share with a bachelor's degree or higher, median home value, median age, median household income, crime count, unemployment rate, and poverty rate, are z-score normalized, then used to build a full Euclidean distance matrix and a k=8 nearest-neighbor graph, symmetrized to remove duplicate edges. Louvain community detection runs independently on each year's graph. Block groups with missing data are dropped rather than imputed, which avoids inventing values at the cost of shifting which block groups are actually represented in a given year's clustering.
-
-![grid-3: Median household income by block group in 2013 and 2023, and the change between them, straight from the pipeline's map output](/screenshots/cookCountyIncome2013.webp,/screenshots/cookCountyIncome2023.webp,/screenshots/cookCountyIncomeChange.webp)
-
-**Aggregation and interpretation:** Block groups also feed a separate branch that aggregates them up to Community Areas and Municipalities using population-weighted averages, feeding the cluster-profile tables and the alluvial flow diagrams. In the current codebase, this aggregation step and the scripts that build those profiles and flow diagrams expect different intermediate file formats than what's actually produced, so the block-group-level clustering pipeline is the fully reproducible path; the Community-Area-level interpretation outputs are something I still need to confirm the generation path for before describing them as clean end-to-end automation.
-
-![The pipeline, run once per snapshot year. The dashed branch is the aggregation step that isn't wired up in the current commit](/screenshots/cookCountyPipeline.webp)`,
-
-    methodology: `![Alluvial diagram showing neighborhood typology transitions](/screenshots/cookCounty2.webp)\n\nFor each snapshot year, I normalize the eight-variable feature set and build the KNN graph independently, then run Louvain on that year's graph in isolation. Louvain's community IDs aren't stable between separate runs, so the same underlying neighborhood type can come out as a different raw ID in 2013, 2018, and 2023. To make the results comparable across years, I built year-specific lookup tables mapping each year's raw cluster IDs onto seven consistent meta-cluster labels, letting the same neighborhood type be tracked as it evolves rather than relabeling itself every year.
-
-A few of the pipeline's design choices are trade-offs I made deliberately rather than the only option available: reusing a single 2020 geometry base instead of year-specific boundaries, using centroid-to-station distance instead of network routing, and dropping incomplete rows instead of imputing them. Each one trades some fidelity for a simpler, more defensible pipeline, worth naming as a real limitation rather than smoothing over.
-
-There's no CI pipeline, automated test suite, or profiling data in the project, and the repository's history is a single initial commit plus one documentation-only follow-up, so there's no evidence of iterative parameter tuning across separate commits. If the k=8 or feature-set choices went through trial and error, that happened outside version control and isn't something I can point to in the repo itself.`,
-
-    challenges: [
-      {
-        title: "Reconciling Heterogeneous Data Sources",
-        description:
-          "The Census API, Chicago's crime data portal, and CTA's rail station data all come in different formats with different geographic precision and their own quirks. Getting all three onto the same 2020 block group base, consistently across three separate years, took up most of the actual engineering time on this project. A few candidate data layers didn't make it in at all, since the gaps in their coverage were bad enough that including them would have hurt the analysis more than it helped.",
-      },
-      {
-        title: "Interpreting Unlabeled Clusters Across Years",
-        description:
-          "Louvain hands you numbered clusters with no inherent meaning, and those numbers reset with every run. Turning cluster 4 in one year and cluster 1 in another into the same trackable label meant actually reading each cluster's profile and deciding what it represented, then documenting that mapping so the seven meta-clusters stayed consistent across the whole decade instead of drifting.",
-      },
-      {
-        title: "Choosing a Similarity Metric Over Fixed Boundaries",
-        description:
-          "Community Areas and other administrative boundaries are convenient but arbitrary from a data standpoint. They can lump very different block groups together or split apart ones that are practically identical. Building a similarity graph instead meant writing the distance matrix and edge symmetrization logic ourselves rather than calling a single out-of-the-box clustering function, but it meant the clusters reflected actual similarity in the data instead of a line drawn for administrative reasons.",
-      },
-    ],
-
-    techStack: [
-      { name: "R", category: "Language", version: "4.2+" },
-      { name: "tidycensus", category: "Data Ingestion", note: "Census ACS 5-year API" },
-      { name: "sf", category: "Spatial Analysis", note: "Spatial joins, CRS transforms, centroids, distance matrices" },
-      { name: "igraph", category: "Network Science", note: "KNN graph construction, Louvain community detection" },
-      { name: "tigris", category: "Spatial Data", note: "TIGER/Line block group geometries" },
-      { name: "dplyr / tidyr", category: "Data Wrangling" },
-      { name: "ggplot2", category: "Visualization" },
-      { name: "ggalluvial", category: "Visualization", note: "Sankey-style cluster transition flow diagrams" },
-      { name: "patchwork", category: "Visualization", note: "Composite panel layouts" },
-      { name: "GeoPackage (.gpkg)", category: "Data Format" },
-      { name: "U.S. Census Bureau ACS API", category: "Data Source" },
-      { name: "Chicago Open Data", category: "Data Source", note: "Crime incident records" },
-    ],
-
-    keyResults: [
-      {
-        label: "Time span analyzed",
-        value: "2013–2023",
-        note: "Three snapshot years: 2013, 2018, and 2023",
-      },
-      {
-        label: "Neighborhood typologies identified",
-        value: "7 meta-clusters",
-        note: "From Elite & Wealthy to High-Poverty, mapped consistently across years",
-      },
-      {
-        label: "ACS variables ingested",
-        value: "24 variables",
-        note: "Per block group, per year, plus tract-level poverty",
-      },
-      {
-        label: "Clustering feature space",
-        value: "8 variables · k=8 KNN graph",
-        note: "Z-score normalized before Louvain community detection",
-      },
-      {
-        label: "Visualizations generated",
-        value: "160+ PNGs",
-        note: "Choropleth maps, histograms, cluster maps, and alluvial flow diagrams",
-      },
-    ],
-
-    impactsAndKeyTakeaways:
-      "![poster made for the project](/screenshots/cookCounty3.webp)\n\nThe poster shown here summarizes the full analysis as presented, including the cluster maps across all three years side by side and the income, unemployment, and poverty distributions that fed into the clustering variables.\n\nThis was a two-person, self-directed project, not a deployed tool. There's no dashboard and no external users yet, and because Louvain clustering is unsupervised, there's no accuracy score to report the way there would be with a classification model. The value sits in the patterns the network-based approach surfaces, not in a single performance number. Building the pipeline end to end reinforced why similarity graphs are worth the extra effort over administrative boundaries: gentrification, decline, and stabilization all tend to happen gradually and across boundary lines, and a choropleth broken out by Community Area smooths right over that kind of change. The natural next step would be turning these static outputs into an interactive dashboard, so someone could actually explore the year-over-year transitions themselves instead of only seeing them as fixed flow diagrams.",
-
-    media: [
-      "/projects/spatial-inequality/cluster-map-2013.png",
-      "/projects/spatial-inequality/cluster-map-2018.png",
-      "/projects/spatial-inequality/cluster-map-2023.png",
-      "/projects/spatial-inequality/alluvial-flow-2013-2023.png",
-      "/projects/spatial-inequality/choropleth-median-income.png",
-      "/projects/spatial-inequality/percent-point-change-map.png",
-    ],
-    githubUrl: "https://github.com/Somanyloopholes/Spatial-inequality-analysis",
-  },
-  {
     id: "iit-campus-assistant",
     title: "IIT Campus Assistant",
     shortDescription:
@@ -860,6 +538,328 @@ There's a pytest suite covering the cryptographic primitives and the DP formulas
       "/projects/confidential-ml/ci-pipeline.png",
     ],
     githubUrl: "https://github.com/CLEMS3/ConfidentialML",
+  },
+  {
+    id: "spatial-inequality-cook-county",
+    title: "Neighborhood Evolution in Cook County",
+    shortDescription:
+      "A decade-long spatial network analysis tracking how Cook County neighborhoods shift between seven distinct typologies built with KNN similarity graphs and Louvain community detection instead of fixed administrative boundaries.",
+    coverImage: "/CookCountyCover.webp",
+    skills: [
+      "R",
+      "Spatial Analysis",
+      "Network Science",
+      "Louvain Clustering",
+      "Data Visualization",
+      "Git"
+    ],
+    role: "2 man team - Built end-to-end with co-contributor, working together across the full pipeline from data ingestion through the network analysis and final visualization, rather than split by fixed component ownership.",
+
+    problemStatement: `![grid-3: result of the clustering of all the communities and municipalities for the years 2013, 2018 and 2023](/screenshots/cookCounty1.1.webp,/screenshots/cookCounty1.2.webp,/screenshots/cookCounty1.3.webp)\n\nNeighborhood-level inequality in the Chicago metro area is usually studied through fixed administrative boundaries like Community Areas, and those boundaries can mask change that happens gradually and doesn't respect a line on a map. We built similarity-based network graphs of Census block groups instead, using multivariate sociodemographic features to connect each block group to the ones most like it, then applied Louvain community detection to surface neighborhood typologies that emerge from the data itself rather than from administrative lines. Tracking how individual block groups move between those typologies across three time periods exposes gentrification, decline, and stabilization patterns that boundary-based analysis tends to miss.`,
+
+    architecture: `**Data acquisition:** The pipeline pulls ACS 5-year estimates for Cook County block groups (Illinois FIPS 17, Cook County FIPS 031) across three snapshot years, 2013, 2018, and 2023, plus tract-level poverty estimates pulled separately since poverty isn't available at the block-group level in the ACS.
+
+**Shared geometry base:** Rather than pulling separate boundaries per year, I fetch a single set of 2020 TIGER/Line block-group boundaries, reproject to a meters-based Illinois state-plane coordinate system (EPSG:26971) for accurate distance math, and reuse that same geometry across all three analysis years. That keeps year-over-year comparisons anchored to a fixed spatial unit, at the cost of not reflecting how block-group boundaries themselves shifted over the decade.
+
+**External enrichment:** Crime incidents are spatially joined to block groups with a point-in-polygon test, and CTA rail accessibility is computed as centroid-to-station distance, with counts of stations within 400m and 800m of each block group's centroid. Centroid distance is a simplification: it's far cheaper to compute than network-distance routing, but it can understate or overstate access for large or irregularly shaped block groups.
+
+**Feature preparation and clustering:** Eight variables, Hispanic population share, share with a bachelor's degree or higher, median home value, median age, median household income, crime count, unemployment rate, and poverty rate, are z-score normalized, then used to build a full Euclidean distance matrix and a k=8 nearest-neighbor graph, symmetrized to remove duplicate edges. Louvain community detection runs independently on each year's graph. Block groups with missing data are dropped rather than imputed, which avoids inventing values at the cost of shifting which block groups are actually represented in a given year's clustering.
+
+![grid-3: Median household income by block group in 2013 and 2023, and the change between them, straight from the pipeline's map output](/screenshots/cookCountyIncome2013.webp,/screenshots/cookCountyIncome2023.webp,/screenshots/cookCountyIncomeChange.webp)
+
+**Aggregation and interpretation:** Block groups also feed a separate branch that aggregates them up to Community Areas and Municipalities using population-weighted averages, feeding the cluster-profile tables and the alluvial flow diagrams. In the current codebase, this aggregation step and the scripts that build those profiles and flow diagrams expect different intermediate file formats than what's actually produced, so the block-group-level clustering pipeline is the fully reproducible path; the Community-Area-level interpretation outputs are something I still need to confirm the generation path for before describing them as clean end-to-end automation.
+
+![The pipeline, run once per snapshot year. The dashed branch is the aggregation step that isn't wired up in the current commit](/screenshots/cookCountyPipeline.webp)`,
+
+    methodology: `![Alluvial diagram showing neighborhood typology transitions](/screenshots/cookCounty2.webp)\n\nFor each snapshot year, I normalize the eight-variable feature set and build the KNN graph independently, then run Louvain on that year's graph in isolation. Louvain's community IDs aren't stable between separate runs, so the same underlying neighborhood type can come out as a different raw ID in 2013, 2018, and 2023. To make the results comparable across years, I built year-specific lookup tables mapping each year's raw cluster IDs onto seven consistent meta-cluster labels, letting the same neighborhood type be tracked as it evolves rather than relabeling itself every year.
+
+A few of the pipeline's design choices are trade-offs I made deliberately rather than the only option available: reusing a single 2020 geometry base instead of year-specific boundaries, using centroid-to-station distance instead of network routing, and dropping incomplete rows instead of imputing them. Each one trades some fidelity for a simpler, more defensible pipeline, worth naming as a real limitation rather than smoothing over.
+
+There's no CI pipeline, automated test suite, or profiling data in the project, and the repository's history is a single initial commit plus one documentation-only follow-up, so there's no evidence of iterative parameter tuning across separate commits. If the k=8 or feature-set choices went through trial and error, that happened outside version control and isn't something I can point to in the repo itself.`,
+
+    challenges: [
+      {
+        title: "Reconciling Heterogeneous Data Sources",
+        description:
+          "The Census API, Chicago's crime data portal, and CTA's rail station data all come in different formats with different geographic precision and their own quirks. Getting all three onto the same 2020 block group base, consistently across three separate years, took up most of the actual engineering time on this project. A few candidate data layers didn't make it in at all, since the gaps in their coverage were bad enough that including them would have hurt the analysis more than it helped.",
+      },
+      {
+        title: "Interpreting Unlabeled Clusters Across Years",
+        description:
+          "Louvain hands you numbered clusters with no inherent meaning, and those numbers reset with every run. Turning cluster 4 in one year and cluster 1 in another into the same trackable label meant actually reading each cluster's profile and deciding what it represented, then documenting that mapping so the seven meta-clusters stayed consistent across the whole decade instead of drifting.",
+      },
+      {
+        title: "Choosing a Similarity Metric Over Fixed Boundaries",
+        description:
+          "Community Areas and other administrative boundaries are convenient but arbitrary from a data standpoint. They can lump very different block groups together or split apart ones that are practically identical. Building a similarity graph instead meant writing the distance matrix and edge symmetrization logic ourselves rather than calling a single out-of-the-box clustering function, but it meant the clusters reflected actual similarity in the data instead of a line drawn for administrative reasons.",
+      },
+    ],
+
+    techStack: [
+      { name: "R", category: "Language", version: "4.2+" },
+      { name: "tidycensus", category: "Data Ingestion", note: "Census ACS 5-year API" },
+      { name: "sf", category: "Spatial Analysis", note: "Spatial joins, CRS transforms, centroids, distance matrices" },
+      { name: "igraph", category: "Network Science", note: "KNN graph construction, Louvain community detection" },
+      { name: "tigris", category: "Spatial Data", note: "TIGER/Line block group geometries" },
+      { name: "dplyr / tidyr", category: "Data Wrangling" },
+      { name: "ggplot2", category: "Visualization" },
+      { name: "ggalluvial", category: "Visualization", note: "Sankey-style cluster transition flow diagrams" },
+      { name: "patchwork", category: "Visualization", note: "Composite panel layouts" },
+      { name: "GeoPackage (.gpkg)", category: "Data Format" },
+      { name: "U.S. Census Bureau ACS API", category: "Data Source" },
+      { name: "Chicago Open Data", category: "Data Source", note: "Crime incident records" },
+    ],
+
+    keyResults: [
+      {
+        label: "Time span analyzed",
+        value: "2013–2023",
+        note: "Three snapshot years: 2013, 2018, and 2023",
+      },
+      {
+        label: "Neighborhood typologies identified",
+        value: "7 meta-clusters",
+        note: "From Elite & Wealthy to High-Poverty, mapped consistently across years",
+      },
+      {
+        label: "ACS variables ingested",
+        value: "24 variables",
+        note: "Per block group, per year, plus tract-level poverty",
+      },
+      {
+        label: "Clustering feature space",
+        value: "8 variables · k=8 KNN graph",
+        note: "Z-score normalized before Louvain community detection",
+      },
+      {
+        label: "Visualizations generated",
+        value: "160+ PNGs",
+        note: "Choropleth maps, histograms, cluster maps, and alluvial flow diagrams",
+      },
+    ],
+
+    impactsAndKeyTakeaways:
+      "![poster made for the project](/screenshots/cookCounty3.webp)\n\nThe poster shown here summarizes the full analysis as presented, including the cluster maps across all three years side by side and the income, unemployment, and poverty distributions that fed into the clustering variables.\n\nThis was a two-person, self-directed project, not a deployed tool. There's no dashboard and no external users yet, and because Louvain clustering is unsupervised, there's no accuracy score to report the way there would be with a classification model. The value sits in the patterns the network-based approach surfaces, not in a single performance number. Building the pipeline end to end reinforced why similarity graphs are worth the extra effort over administrative boundaries: gentrification, decline, and stabilization all tend to happen gradually and across boundary lines, and a choropleth broken out by Community Area smooths right over that kind of change. The natural next step would be turning these static outputs into an interactive dashboard, so someone could actually explore the year-over-year transitions themselves instead of only seeing them as fixed flow diagrams.",
+
+    media: [
+      "/projects/spatial-inequality/cluster-map-2013.png",
+      "/projects/spatial-inequality/cluster-map-2018.png",
+      "/projects/spatial-inequality/cluster-map-2023.png",
+      "/projects/spatial-inequality/alluvial-flow-2013-2023.png",
+      "/projects/spatial-inequality/choropleth-median-income.png",
+      "/projects/spatial-inequality/percent-point-change-map.png",
+    ],
+    githubUrl: "https://github.com/Somanyloopholes/Spatial-inequality-analysis",
+  },
+  {
+    id: "sidportfolio-engineering",
+    title: "Portfolio - Engineering the interface",
+    shortDescription:
+      "A React, TypeScript SPA with physics-based motion, a scroll-driven timeline, and a markdown-powered case-study system.",
+    coverImage: "/portfolioEngineeringCover.webp",
+    skills: [
+      "React",
+      "TypeScript",
+      "Tailwind",
+      "Vite",
+      "Git"
+    ],
+    role: "Solo developer: architecture, component design, animation systems, and build tooling.",
+
+    problemStatement: `
+![Screenshot of the portfolio home page](/screenshots/portfolioEngineer1.webp)
+
+Most portfolio sites either ship a handful of static pages or bolt animation on top as an afterthought, and that usually shows up as jank on scroll, inconsistent transition timing, or a data model that can't hold a real case study without breaking. I wanted one codebase that could support a growing set of detailed, markdown-rendered case studies, page-to-page navigation that reads as intentional rather than decorative, and a component layer strict enough in TypeScript that adding new sections wouldn't quietly introduce bugs.`,
+
+    architecture: `**Shell:** \`main.tsx\` is the entry point. It sets up the router (four nested routes, so \`/projects\`, \`/experience\`, and \`/contact\` are all real URLs rather than one page faking navigation) and wraps the whole app in \`ReactLenis\`, a library that smooths out scroll so it eases instead of jumping in raw pixel steps. \`App.tsx\` owns everything visible around the actual page content: the background pattern, the nav bar, the dock at the bottom, and the animated area where pages swap in and out. It's the one place in the codebase that knows what order the pages come in, which matters for the next part.
+
+**Routing and transitions:** Every time you navigate, the app needs to decide whether the new page should slide in from the left or the right, and that decision has to feel consistent no matter which two pages you're moving between. \`App.tsx\` keeps a \`routeOrder\` array (just the pages in their intended left-to-right order) and a ref that remembers the last page you were on. On every navigation it compares the new page's position in that array against the old one, and that comparison becomes a direction: left or right. That direction gets handed off to \`AnimatePresence\`, a Framer Motion component whose job is to let a page finish animating out before the next one mounts, so you never get a jarring cut. I'm using it in \`popLayout\` mode specifically, which means the outgoing and incoming pages don't fight each other for layout space while both are briefly on screen. I wrote this direction logic by hand instead of reaching for a page-transition library, since the actual computation is small and having full control over it made the timing easier to get right.
+
+![grid-3: Projects to Experience, before the click, mid-transition and settled](/screenshots/engTransition1.webp,/screenshots/engTransition2.webp,/screenshots/engTransition3.webp)
+
+**Content layer:** All the project and case-study data lives in one typed file, \`data/projects.ts\`, not a CMS or an API. The site is fully static by design, so the projects page just filters that array in the browser against whichever skill tags are active, and the case-study modal renders each project's text fields through \`react-markdown\`, a library that turns markdown syntax into actual styled HTML, with a custom set of components so paragraphs, links, images, and lists all match the site's type system instead of looking like default browser markdown.
+
+![The projects page filtered to one skill, matched in the browser against each project's skills array](/screenshots/engProjectsFilter.webp)
+
+![A case study open in the modal, every section rendered from markdown through the custom components](/screenshots/engModal.webp)
+
+**Motion primitives:** The contact card and the timeline both skip Framer Motion's built-in animation presets and build directly on its lower-level hooks instead: \`useMotionValue\` (a value that can update every frame without triggering a React re-render), \`useSpring\` (which smooths a value's changes so it eases like a physical spring instead of snapping), and \`useTransform\` (which maps one animated value onto another, like turning mouse position into a rotation angle). That's the difference between the card tilt and the timeline's scroll tracking feeling like they're actually responding to you in real time, versus just playing a canned animation.
+
+![grid-3: The contact card following the pointer, tilted left, at rest and tilted right](/screenshots/engTiltLeft.webp,/screenshots/engTiltCenter.webp,/screenshots/engTiltRight.webp)
+
+![The experience timeline mid-scroll, its line tracking how far down the page you are](/screenshots/engTimeline.webp)`,
+
+    methodology: `I built the routing and transition shell before any real page content existed, since getting slide direction and mount and unmount timing right is the kind of thing that's painful to fix later once pages have their own internal state to worry about. Everything after that got built and reviewed one section at a time: dock, contact card, timeline, project grid, rather than standing up whole pages at once. That made it a lot easier to catch layout regressions while they were still small.
+
+For styling, I picked Tailwind CSS v4 specifically because it has native support for CSS custom properties, since the site's colors and spacing needed to live as real design tokens rather than one-off values scattered across components. For animation, Framer Motion's hook-based API won out over plain CSS transitions because a few interactions, the card tilt and the timeline's scroll-linked line especially, need continuous values that update every frame rather than jumping between a few fixed states.
+
+TypeScript is configured in strict mode, with \`noUnusedLocals\`, \`noUnusedParameters\`, and \`noFallthroughCasesInSwitch\` all turned on. I kept that on through the whole build instead of loosening it to move faster. The case-study data model in particular has enough optional fields that loose typing would have let rendering bugs slip through unnoticed.`,
+
+    challenges: [
+      {
+        title: "Directional transitions without a transition library",
+        description:
+          "Rather than pull in a page-transition package, I wrote the `routeOrder` comparison by hand in `App.tsx` so I could control exactly how direction gets computed and keep the dependency count down. The tradeoff is that adding a new top-level page means remembering to register it in that order array too. It's a real constraint, but a documented one rather than a hidden trap.",
+      },
+      {
+        title: "Height tracking for the scroll-driven timeline",
+        description:
+          "The timeline component started from an open-source layout primitive, but its default height calculation didn't hold up against this site's content, since entries here can vary a lot in length. I rewrote the height logic using `ResizeObserver` (a browser API that watches an element and fires whenever its size changes) against the first and last icon on the timeline, plus a custom helper that walks up the chain of offset parents by hand. The default approach for measuring an element's position breaks once a parent has a CSS transform applied to it, which is exactly the situation the page transitions create, so I had to work around that directly.",
+      },
+      {
+        title: "3D tilt without a 3D library",
+        description:
+          "The business card's tilt and glare are done entirely with CSS transforms driven by Framer Motion's motion values, no three.js or WebGL involved. That kept the bundle small, but it meant hand-tuning the spring settings and the depth layering myself to get the parallax to actually read as physical instead of just tilted.",
+      },
+      {
+        title: "A flexible but type-safe case-study data model",
+        description:
+          "Case studies vary a lot in how much detail they have. Some fields are fully written out, others are still placeholders. Modeling that with a mix of required and optional TypeScript fields, while keeping the modal's rendering logic simple, took a few passes before the interface struck the right balance between staying flexible and actually catching missing-data bugs at compile time instead of at runtime.",
+      },
+    ],
+
+    techStack: [
+      { name: "React", category: "Framework", version: "19.2.0" },
+      {
+        name: "TypeScript",
+        category: "Language",
+        version: "~5.9.3",
+        note: "strict mode, noUnusedLocals/Params, noFallthroughCasesInSwitch",
+      },
+      { name: "Vite", category: "Build Tool", version: "7.3.1" },
+      { name: "Tailwind CSS", category: "Styling", version: "4.2.1" },
+      { name: "Motion (Framer Motion)", category: "Animation", version: "12.42.2" },
+      { name: "React Router DOM", category: "Routing", version: "7.14.1" },
+      {
+        name: "Lenis",
+        category: "Scroll",
+        version: "1.3.25",
+        note: "Lenis smooth scroll",
+      },
+      { name: "react-markdown", category: "Content Rendering", version: "10.1.0" },
+      { name: "shadcn/ui", category: "Component Primitives", version: "4.13.0" },
+      { name: "Vercel", category: "Hosting" },
+    ],
+
+
+
+    impactsAndKeyTakeaways: `Building the transition and data layers first, before any content existed, paid off. Every new page and case study since has slotted into a structure that was already there instead of needing its own one-off logic. The biggest lesson was around motion specifically: reaching for Framer Motion's raw hooks instead of its animation presets took more upfront tuning, but it gave a lot more control over how the tilt, the scroll tracking, and the dock magnification actually feel, and that matters more on a portfolio than almost anywhere else. I'd make the same tradeoff again: hand-write the pieces that need to feel exact, and only reach for a library when the problem is genuinely generic.
+
+![grid-3: The same components at a 393px phone width, projects, experience and contact](/screenshots/engMobileProjects.webp,/screenshots/engMobileExperience.webp,/screenshots/engMobileContact.webp)`,
+
+    media: [
+      // TODO: screenshots/gifs dock magnification, contact card tilt, timeline scroll, case-study modal
+    ],
+
+    githubUrl: "https://github.com/Somanyloopholes/sidPortfolio",
+    // liveUrl: "" // not yet deployed
+  },
+  {
+    id: "sidportfolio-design",
+    title: "Portfolio - Designing the system",
+    shortDescription:
+      "A single-accent, five-token color system and a role-based type scale, built in Figma and disciplined enough to hold up across a website, a LinkedIn banner, a GitHub README, and my own hardware.",
+    coverImage: "/portfolioDesignCover.webp",
+    skills: [
+      "Figma",
+      "UI/UX",
+      "Figma MCP"
+    ],
+    role: "Solo designer: visual identity, token architecture, and the Figma-to-code handoff structure.",
+
+    problemStatement: `![Designing the projects page in Figma with tokens](/PortfolioDesign1.webp)
+
+Most portfolio sites default to the same palette: near-black background, a blue accent, done. I wanted something that read as a deliberate identity instead of a default, without tipping into the kind of maximalism that stops being legible. The harder version of the problem was that the system couldn't just work on one page. It needed to survive being pulled onto a LinkedIn banner, rendered inside a GitHub README in both light and dark themes, and even reproduced on actual hardware (my Windows accent color and my keyboard RGB are both set to match it now). A system that only works on one background isn't really a system.`,
+
+    architecture: `![Overview of all the tokens used](/portfolioDesign2.webp)
+
+**Color:** Five Figma variables, which are named color values you define once and reuse everywhere instead of retyping a hex code on every element. They're kebab-cased (hyphenated, like \`primary-bg\`) so multi-word names stay readable: \`primary-bg\` (#131314), \`secondary-text\` (#F4F4F5), \`tertiary-text\` (#A1A1AA), \`hero-accent\` (#A6D800), and \`surface-dock\`, a 15% tint of the background used specifically for the dock's glass-like surface. Four neutrals and exactly one accent color. That restraint is the actual design decision, not a limitation.
+
+**Type:** A role-based scale instead of a size-based one, meaning each style is named for what it does (\`display-hero\`, \`section-heading\`, \`sub-heading\`, \`title-small\`, \`body-prose\`, \`body-emphasis\`, \`micro-tag\`, \`statement-mono\`) rather than its pixel value. There's a parallel mobile scale too, and it recalculates line height and size per style rather than just shrinking everything down by the same percentage.
+
+**Layout:** Every frame in the Figma file uses auto layout, Figma's system for defining spacing and sizing as real structure rather than elements placed by eye. That structure is what actually survives the handoff into code. A design file that only shows a finished result forces a developer to guess at the spacing, one built with auto layout documents the intent directly.
+
+**Handoff:** The path from design to code runs Figma to Figma MCP to Antigravity. Figma MCP is a bridge that lets an outside tool read a Figma file's variables, styles, and layout structure directly, instead of a developer manually describing the design in a prompt. Antigravity is the tool on the other end that turns that structure into actual code. The free tier of Figma MCP only allows 6 tool calls a month, which rules it out as something you'd query continuously while designing. So I built the workflow around that limit instead of fighting it: pull the full variable and style set once, save it directly into the site's CSS as reusable style variables, and treat that file as the source of truth from then on. I only go back to Figma MCP when the token set itself actually changes.`,
+
+    methodology: `![Multiple iterations of the contact page](/screenshots/portfolioDesign3.webp)
+
+It took me a lot of experimentation and prototyping to settle on the final design. I decided on the color scheme first before I built a single token. The 3-tone, one-accent structure came after that decision, not before it. That ordering mattered, since it meant the system was built to express a choice I'd already made, rather than being assembled first and coloured in afterwards.
+
+[randoma11y](https://randoma11y.com) was the single biggest influence on this system, and I mean that specifically, not as a passing reference. It's a tool that generates random accessible color pairings and shows their contrast ratios as you go. However, what inspired me more than the colour schemes it generated was the website's design itself. There was something so eye-catching and bold about the 90-degree bold wireframe style design that permeated throughout the whole website. That was the single biggest inspiration behind the 3-tone, one-accent structure here. The rebooted Marathon was a smaller, more specific influence on top of that. I looked at Bungie's key art and UI for it and learnt one thing from it directly: letting the one accent color be loud, vibrant, and unapologetic about being the focal point, the same way Marathon's palette refuses to sit quietly in a frame.
+
+Typography followed the same logic. Geist Mono carries the bold display moments, the same instinct behind Palantir using a heavy, technical-feeling font for its hero type. Inter handles body copy, where actual readability matters more than character. JetBrains Mono is reserved for anything meant to read as code or a system statement.
+
+Getting here took a lot more prototyping than the final system suggests. I went through several passes on the contact card alone, which are documented in the corresponding Figma doc. At one point I had an entire alternate direction built out: glassmorphism, translucent panels, blur, the whole aesthetic, and got far enough into it to actually sit with it for a while. It looked fine in isolation, but it read as generic, the same visual language most portfolio sites default to. I scrapped that direction completely and rebuilt from the ground up around the current graphic, typography-led system, rather than trying to patch or salvage what I already had.
+
+**Taking it past the browser, with Claude.** Once the site, the LinkedIn banner and the GitHub README shared one set of tokens, the real test was the screens I look at every day: my monitor, my laptop, my lock screen and my phone. I used Claude, through Claude Code, as the production side of this. It built a small rendering pipeline that draws every asset from the same CSS tokens the website uses and exports each one at its screen's exact pixel size, so the 1px lines stay sharp. I stayed on the art direction side: deciding what each screen is for, and rejecting anything that drifted from the system.
+
+![The LinkedIn banner, built from the same tokens and type as the site](/screenshots/systemLinkedIn.webp)
+
+![The GitHub profile README, where every styled section is rendered from the site's tokens](/screenshots/systemReadme.webp)
+
+That split is what made it work. My main monitor holds my desktop icons, so it gets the quietest piece: a world map drawn in the site's plus pattern, with only Chicago and Mumbai in lime. The laptop screen has no icons, so it gets the dense one, a HUD style dashboard built from things I actually care about, from a simulated lap of Spa to a drop waveform at 128 BPM.
+
+![The main monitor: the plus pattern as a world map, Chicago and Mumbai in lime](/screenshots/systemMainMonitor.webp)
+
+![The laptop dashboard, rendered at 1920 by 1080 from the site's tokens](/screenshots/systemDashboard.webp)
+
+![grid-3: Screen saver plates for Spa, a 128 BPM drop and a game style waypoint](/screenshots/systemPlateCircuit.webp,/screenshots/systemPlateDrop.webp,/screenshots/systemPlateWaypoint.webp)
+
+The lock screen pulls the best of those into a single plate that stays clear of the clock and the widgets, and the phone gets a condensed version of it, a quiet home screen and a text-free variant of both.
+
+![The lock screen plate, laid out around where Windows draws the clock](/screenshots/systemLockScreen.webp)
+
+![grid-3: Pixel 9 lock screen, the same plate with no text, and the home screen](/screenshots/systemPhoneLock.webp,/screenshots/systemPhoneLockClean.webp,/screenshots/systemPhoneHome.webp)
+
+Most of the work was saying no. Early plates that were technically interesting but not about me, a Bloch sphere, a Paillier encryption diagram, a motto card, got cut, and so did every name and caption. What survived follows the same rule as the website: four neutrals, one loud accent, and nothing that doesn't earn its place. Having Claude do the rendering made that kind of iteration cheap, and it made the design system the thing being tested, since every asset had to be rebuilt from the tokens rather than drawn by hand.`,
+
+    challenges: [
+      {
+        title: "Reconciling loud and quiet influences",
+        description:
+          "Marathon's art direction and an accessibility-first color tool pull in opposite directions. One wants maximum visual energy, the other wants restraint and legibility above everything else. I resolved it by scoping where each one gets to win. The accent color is allowed to be loud because it's the only color in the system, while everything else, the four neutrals, the type scale, the grid, stays disciplined enough that the one loud decision actually reads as a decision instead of noise.",
+      },
+      {
+        title: "Killing the glassmorphism direction",
+        description:
+          "I had a working glassmorphism pass before this system existed. It looked fine, and it also looked like every other portfolio site right now. Recognizing that and starting over from a different point mattered more to how the site turned out than any individual visual refinement inside either direction would have.",
+      },
+      {
+        title: "Working around the Figma MCP free-tier cap",
+        description:
+          "A 6-tool-call-per-month cap makes it impossible to treat Figma MCP as something you query on demand while designing. I restructured the workflow around that limit instead of working against it: one deliberate full export, saved into the site's CSS, treated as canonical until the token set itself actually changes.",
+      },
+    ],
+
+    techStack: [
+      { name: "Figma", category: "Design Tool" },
+      {
+        name: "Figma Variables",
+        category: "Design Tokens",
+        note: "flat, kebab-case naming primary-bg, secondary-text, tertiary-text, hero-accent, surface-dock",
+      },
+      {
+        name: "Figma MCP",
+        category: "Design-to-Code Handoff",
+        note: "free tier capped at 6 tool calls/month",
+      },
+      { name: "Antigravity", category: "Agentic Build Tool" },
+      { name: "Auto Layout", category: "Layout System" },
+      { name: "Geist Mono / Inter / JetBrains Mono", category: "Typography" },
+      {
+        name: "Claude Code",
+        category: "Asset Pipeline",
+        note: "rendered the banner, README, wallpapers, lock screens and phone screens from the site's tokens",
+      },
+    ],
+
+    impactsAndKeyTakeaways: `Designing color and type around a single decision, one quiet system with exactly one place it's allowed to be loud, ended up being more durable than picking either the fully quiet or fully loud version outright. The tension between randoma11y's restraint and Marathon's intensity is the actual throughline of the identity, not something one direction won out over. On the handoff side, the clearest lesson was that Antigravity could only rebuild what the Figma file actually made legible: named variables, auto-layout structure, and a small token set did more for the pipeline than any amount of prompting would have. The system has also made its way beyond the site itself, onto a LinkedIn banner, a GitHub README, my desktop, lock screen and phone wallpapers, even my Windows accent color and keyboard RGB, which has been a good, if informal, gut check that the palette holds up outside a browser.`,
+
+    media: [
+      // TODO: Figma variables panel, typography scale panel, project-page mockup, before/after glassmorphism comparison
+    ],
+
+    figmaUrl: "https://www.figma.com/design/6SdfRR2rv8q3cSsxJH8GHT/PortfolioWebsiteDesignDoc?node-id=1-3&t=dCFCO7OKrv6OcYA8-1",
   },
   {
     id: "ieee-iit-style-guide",
