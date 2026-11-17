@@ -282,7 +282,7 @@ I ran a small round of informal testing four to five people trying the headset c
     githubUrl: "https://github.com/Somanyloopholes/College-LLM-based-chatbots",
   },
   {
-    id: "mars-survival-guide",
+    id: "mars-map",
     title: "Interactive Mars map - NASA Space Apps Challenge",
     shortDescription:
       "A NASA Space Apps Challenge project: a 3D map of Mars with hazard layers built from NASA data, and a route planner that finds the safest and the quickest trip between two points, by rover and on foot.",
